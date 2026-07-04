@@ -1,0 +1,6 @@
+{
+  "name": "Matangazo Center",
+  "description": "A modern bilingual Tanzanian classified marketplace for buying and selling property, cars, electronics, fashion, jobs, and services.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
