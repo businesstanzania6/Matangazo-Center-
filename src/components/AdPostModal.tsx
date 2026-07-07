@@ -561,12 +561,6 @@ Website: https://matangazocenter.co.tz
 
     setValidationError('');
 
-    if (isPremium) {
-      setPaymentPhone(currentUser.phone || '');
-      setShowPaymentScreen(true);
-      return;
-    }
-
     localStorage.removeItem('matangazo_ad_draft');
     onSubmit({
       title,
@@ -582,7 +576,7 @@ Website: https://matangazocenter.co.tz
       sellerId: currentUser.id,
       sellerName: currentUser.name,
       sellerPhone: currentUser.phone,
-      isPremium: false,
+      isPremium: isPremium,
       isSponsored: false
     });
   };
@@ -1539,7 +1533,7 @@ X-CSRF-Token: d41d8cd98f00b204e980...`}
                     {currentLang === 'sw' ? 'Tangazo la VIP Premium' : 'VIP Premium Promotion'}
                   </h4>
                   <p className="text-xs text-red-700 dark:text-red-300 font-black uppercase flex items-center gap-1">
-                    {currentLang === 'sw' ? 'Gharama: TZS 10,000 Tu' : 'Cost: TZS 10,000 Only'}
+                    {currentLang === 'sw' ? 'Gharama: BURE KABISA' : 'Cost: ABSOLUTELY FREE'}
                   </p>
                   <p className="text-xs text-black dark:text-white leading-snug font-black">
                     {currentLang === 'sw' 
@@ -1559,26 +1553,26 @@ X-CSRF-Token: d41d8cd98f00b204e980...`}
                   <ShieldCheck size={16} />
                 </div>
                 <span className="text-xs font-black tracking-widest text-red-650 dark:text-red-400 uppercase">
-                  Salama na Haraka kwa TZS 10,000 Tu
+                  Huduma ya VIP ni Bure Sasa!
                 </span>
               </div>
               <p className="text-xs text-black dark:text-white leading-relaxed font-black">
                 {currentLang === 'sw'
-                  ? 'Baada ya kubofya kitufe cha malipo hapo chini, mfumo wetu utafungua lango salama la malipo ambapo utaingiza namba yako na kupokea ujumbe wa STK Push kwenye simu yako papo hapo.'
-                  : 'After clicking the checkout button below, our system will launch the secure mobile money gateway where you can choose your network, input your number, and receive an instant STK Push prompt.'}
+                  ? 'Kukuza tangazo lako kuwa VIP sasa ni bure kabisa! Tangazo lako litakaa mwanzo kabisa na kupata wateja kwa kasi kubwa zaidi.'
+                  : 'Promoting your ad to VIP is now completely free! Your listing will sit at the very top for maximum exposure.'}
               </p>
               <div className="grid grid-cols-2 gap-2 text-xs font-black text-black dark:text-white">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-green-500 font-black">✓</span> M-Pesa / Airtel Money
+                  <span className="text-green-500 font-black">✓</span> {currentLang === 'sw' ? 'Muonekano wa Juu' : 'Top Placement'}
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-green-500 font-black">✓</span> Mixx by Yas / Halopesa
+                  <span className="text-green-500 font-black">✓</span> {currentLang === 'sw' ? 'Mvuto wa VIP' : 'VIP Styling'}
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-green-500 font-black">✓</span> Risiti ya Kupakua / Chapa
+                  <span className="text-green-500 font-black">✓</span> {currentLang === 'sw' ? 'Wateja Zaidi' : 'More Buyers'}
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-green-500 font-black">✓</span> Ulinzi wa Kudumu wa SSL
+                  <span className="text-green-500 font-black">✓</span> {currentLang === 'sw' ? 'Hakuna Malipo' : 'No Payment'}
                 </div>
               </div>
             </div>
@@ -1636,35 +1630,29 @@ X-CSRF-Token: d41d8cd98f00b204e980...`}
                 }
 
                 setValidationError('');
-                if (isPremium) {
-                  setPaymentPhone(currentUser.phone || '');
-                  setShowPaymentScreen(true);
-                } else {
-                  // submit standard free ad
-                  onSubmit({
-                    title,
-                    description,
-                    category,
-                    price: Number(price),
-                    isNegotiable,
-                    mkoa,
-                    wilaya,
-                    address,
-                    imageUrls: cleanedImages,
-                    videoUrl,
-                    sellerId: currentUser.id,
-                    sellerName: currentUser.name,
-                    sellerPhone: currentUser.phone,
-                    isPremium: false,
-                    isSponsored: false
-                  });
-                }
+                onSubmit({
+                  title,
+                  description,
+                  category,
+                  price: Number(price),
+                  isNegotiable,
+                  mkoa,
+                  wilaya,
+                  address,
+                  imageUrls: cleanedImages,
+                  videoUrl,
+                  sellerId: currentUser.id,
+                  sellerName: currentUser.name,
+                  sellerPhone: currentUser.phone,
+                  isPremium: isPremium,
+                  isSponsored: false
+                });
               }}
               className="w-full sm:flex-1 bg-black dark:bg-black text-white hover:bg-gray-900 font-bold py-3.5 rounded-xl text-xs shadow-lg transition flex items-center justify-center gap-1.5 border border-black dark:border-white/20 cursor-pointer"
             >
-              {isPremium ? <Zap size={13} className="fill-white animate-pulse" /> : null}
+              {isPremium ? <Zap size={13} className="fill-yellow-400 text-yellow-400 animate-bounce" /> : null}
               {isPremium
-                ? (currentLang === 'sw' ? 'Endelea kwenye Malipo ya VIP' : 'Proceed to VIP Payment')
+                ? (currentLang === 'sw' ? 'Weka Tangazo la VIP (Bure)' : 'Post VIP Ad (Free)')
                 : (currentLang === 'sw' ? 'Weka Tangazo la Bure' : 'Post Free Ad')}
             </button>
           </div>

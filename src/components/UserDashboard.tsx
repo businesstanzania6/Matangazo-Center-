@@ -178,7 +178,6 @@ export default function UserDashboard({
         {[
           { id: 'ads', labelSw: 'Matangazo Yangu', labelEn: 'My Ads', count: userAds.length },
           { id: 'favorites', labelSw: 'Matangazo Yaliyohifadhiwa', labelEn: 'Saved Ads', count: favorites.length },
-          { id: 'payments', labelSw: 'Miamala & Malipo', labelEn: 'Payments Logs', count: payments.length },
           { id: 'notifications', labelSw: 'Ujumbe / Taarifa', labelEn: 'Notifications', count: notifications.length }
         ].map(tab => (
           <button
@@ -301,47 +300,6 @@ export default function UserDashboard({
                   </div>
                 </div>
               ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* TAB CONTENT: Payments */}
-      {activeTab === 'payments' && (
-        <div className="space-y-4">
-          {payments.length === 0 ? (
-            <div className="bg-white dark:bg-gray-855 border border-dashed border-gray-200 dark:border-gray-800 rounded-2xl p-12 text-center text-gray-400">
-              <Sparkles size={48} className="mx-auto mb-3" />
-              <p className="text-sm font-semibold">{currentLang === 'sw' ? 'Hakuna kumbukumbu za malipo bado!' : 'No payments found!'}</p>
-            </div>
-          ) : (
-            <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-150 dark:border-gray-750 overflow-hidden shadow-xs">
-              <table className="w-full text-xs text-left">
-                <thead className="bg-gray-50 dark:bg-gray-900/60 uppercase text-[10px] text-gray-400 font-bold border-b border-gray-100 dark:border-gray-800">
-                  <tr>
-                    <th className="px-5 py-3">Reference / ID</th>
-                    <th className="px-5 py-3">Ad Title / Tangazo</th>
-                    <th className="px-5 py-3">Provider / Njia</th>
-                    <th className="px-5 py-3">Amount / Kiasi</th>
-                    <th className="px-5 py-3">Status / Hali</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-850 font-medium">
-                  {payments.map(pay => (
-                    <tr key={pay.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/40">
-                      <td className="px-5 py-4 font-mono text-gray-500 dark:text-gray-400">{pay.reference}</td>
-                      <td className="px-5 py-4 font-bold text-gray-750 dark:text-gray-200 truncate max-w-xs">{pay.adTitle}</td>
-                      <td className="px-5 py-4 capitalize text-gray-500 dark:text-gray-400">{pay.provider}</td>
-                      <td className="px-5 py-4 text-green-600 font-bold">TZS {pay.amount.toLocaleString()}</td>
-                      <td className="px-5 py-4">
-                        <span className="bg-green-100 text-green-700 dark:bg-green-950/30 dark:text-green-400 text-[10px] font-black px-2 py-0.5 rounded-md">
-                          Success
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
           )}
         </div>

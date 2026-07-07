@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Helmet, HelmetProvider } from 'react-helmet-async';
-import { Search, MapPin, Sparkles, SlidersHorizontal, ArrowUpDown, ChevronRight, CheckCircle2, ShieldAlert, Heart, Calendar, PlusCircle, X, Home, BookOpen, HelpCircle, User as UserIcon, History, Trash2, Clock, Locate, Mail, Lock, RefreshCw } from 'lucide-react';
+import { Search, MapPin, Sparkles, SlidersHorizontal, ArrowUpDown, ChevronRight, CheckCircle2, ShieldAlert, Heart, Calendar, PlusCircle, X, Home, BookOpen, HelpCircle, User as UserIcon, History, Trash2, Clock, Locate, Mail, Lock, RefreshCw, Mic, MicOff } from 'lucide-react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AdCard from './components/AdCard';
@@ -10,7 +10,6 @@ import UserDashboard from './components/UserDashboard';
 import AdminDashboard from './components/AdminDashboard';
 import BlogSection from './components/BlogSection';
 import ContactFAQ from './components/ContactFAQ';
-import PaymentModal from './components/PaymentModal';
 import PrivacyTerms from './components/PrivacyTerms';
 
 import { TANZANIA_LOCATIONS, CATEGORIES } from './utils/locations';
@@ -127,8 +126,194 @@ export default function App() {
   const [minPrice, setMinPrice] = useState<string>('');
   const [maxPrice, setMaxPrice] = useState<string>('');
   const [showFilters, setShowFilters] = useState<boolean>(false);
+  const [sortBy, setSortBy] = useState<string>('trending');
+
+  const [rotationOffset, setRotationOffset] = useState<number>(() => {
+    return Math.floor(Date.now() / (5 * 60 * 1000));
+  });
+  const [nextRotationIn, setNextRotationIn] = useState<string>('');
+
+  useEffect(() => {
+    const updateRotation = () => {
+      const now = Date.now();
+      const currentBlock = Math.floor(now / (5 * 60 * 1000));
+      setRotationOffset(currentBlock);
+      
+      const msRemaining = (5 * 60 * 1000) - (now % (5 * 60 * 1000));
+      const mins = Math.floor(msRemaining / 60000);
+      const secs = Math.floor((msRemaining % 60000) / 1000);
+      const secsStr = secs < 10 ? `0${secs}` : `${secs}`;
+      setNextRotationIn(`${mins}:${secsStr}`);
+    };
+
+    updateRotation();
+    const interval = setInterval(updateRotation, 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   const [isLocating, setIsLocating] = useState<boolean>(false);
+
+  // States for highly attractive dynamic Hero text changing
+  const [heroSlide, setHeroSlide] = useState<number>(0);
+  const [heroTransitioning, setHeroTransitioning] = useState<boolean>(false);
+  const [activeWordIndex, setActiveWordIndex] = useState<number>(0);
+
+  const swWords = ['viwanja', 'magari', 'nyumba', 'simu', 'nguo', 'samani', 'ajira'];
+  const enWords = ['plots', 'vehicles', 'houses', 'phones', 'apparel', 'furniture', 'jobs'];
+
+  const heroSlidesSw = [
+    {
+      title: websiteSettings?.heroTitleSw || 'Soko Lako la Kisasa la Matangazo Tanzania',
+      isDynamicSubtitle: true,
+      subtitle: '',
+      badge: '🔥 Soko Namba Moja'
+    },
+    {
+      title: 'Wasiliana na Wauzaji Waliohakikiwa 🛡️',
+      isDynamicSubtitle: false,
+      subtitle: 'Kila muuzaji mkuu anapitia uhakiki rasmi. Nunua nyumba, magari, viwanja na simu bila wasiwasi wowote.',
+      badge: '💯 Salama na Uhakika'
+    },
+    {
+      title: 'Kuza Biashara Yako kwa Haraka Zaidi 📈',
+      isDynamicSubtitle: false,
+      subtitle: 'Mamilioni ya watu wanatafuta bidhaa zako hapa kila siku. Pakia tangazo lako sasa hivi upate wateja kwa sekunde!',
+      badge: '🚀 Bure Kabisa'
+    }
+  ];
+
+  const heroSlidesEn = [
+    {
+      title: websiteSettings?.heroTitleEn || 'Your Modern Classifieds Marketplace in Tanzania',
+      isDynamicSubtitle: true,
+      subtitle: '',
+      badge: '🔥 #1 Marketplace'
+    },
+    {
+      title: 'Trade Safely with Verified Sellers Only 🛡️',
+      isDynamicSubtitle: false,
+      subtitle: 'Look for the trusted checkmark badge. Buy plots, vehicles, and electronics with complete peace of mind.',
+      badge: '💯 Secure Transactions'
+    },
+    {
+      title: 'Scale Your Business and Sales Faster 🚀',
+      isDynamicSubtitle: false,
+      subtitle: 'Reach thousands of buyers in Dar, Arusha, Mwanza & across TZ. Post your ad for free in seconds.',
+      badge: '📈 Grow Your Sales'
+    }
+  ];
+
+  // Rotate words and slides gracefully
+  useEffect(() => {
+    // 1. Cycle keywords every 2 seconds
+    const wordInterval = setInterval(() => {
+      setActiveWordIndex(prev => (prev + 1) % swWords.length);
+    }, 2000);
+
+    // 2. Cycle slides every 7 seconds
+    const slideInterval = setInterval(() => {
+      setHeroTransitioning(true);
+      setTimeout(() => {
+        setHeroSlide(prev => (prev + 1) % heroSlidesSw.length);
+        setHeroTransitioning(false);
+      }, 500); // match transition duration
+    }, 7000);
+
+    return () => {
+      clearInterval(wordInterval);
+      clearInterval(slideInterval);
+    };
+  }, [swWords.length, heroSlidesSw.length]);
+
+
+  // Voice Search logic
+  const [isListening, setIsListening] = useState<boolean>(false);
+  const [voiceError, setVoiceError] = useState<string>('');
+
+  const handleVoiceSearch = () => {
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceError(
+        currentLang === 'sw'
+          ? 'Kivinjari hiki hakiauni utafutaji wa sauti. Tafadhali tumia Chrome au Safari.'
+          : 'This browser does not support voice search. Please use Chrome or Safari.'
+      );
+      setTimeout(() => setVoiceError(''), 4000);
+      return;
+    }
+
+    if (isListening) {
+      const rec = (window as any)._recognitionInstance;
+      if (rec) {
+        try {
+          rec.stop();
+        } catch (e) {
+          console.error('Error stopping recognition', e);
+        }
+      }
+      setIsListening(false);
+      return;
+    }
+
+    setVoiceError('');
+    setIsListening(true);
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.lang = currentLang === 'sw' ? 'sw-TZ' : 'en-US';
+
+      recognition.onstart = () => {
+        setIsListening(true);
+      };
+
+      recognition.onresult = (event: any) => {
+        const transcript = event.results[0][0].transcript;
+        if (transcript) {
+          // Clean transcript ending periods if any
+          let cleaned = transcript;
+          if (cleaned.endsWith('.')) {
+            cleaned = cleaned.slice(0, -1);
+          }
+          setSearchTerm(cleaned);
+          saveSearchQuery(cleaned);
+        }
+      };
+
+      recognition.onerror = (event: any) => {
+        console.error('Speech recognition error:', event);
+        let errorMsg = '';
+        if (event.error === 'not-allowed') {
+          errorMsg = currentLang === 'sw' 
+            ? 'Ruhusa ya maikrofoni imekataliwa. Ruhusu maikrofoni kwenye kivinjari.'
+            : 'Microphone permission denied. Please allow microphone access in your browser.';
+        } else if (event.error === 'no-speech') {
+          errorMsg = currentLang === 'sw'
+            ? 'Sauti haijasikika vizuri. Tafadhali ongea tena.'
+            : 'No speech detected. Please try speaking again.';
+        } else {
+          errorMsg = currentLang === 'sw'
+            ? 'Hitilafu ya maikrofoni. Tafadhali jaribu tena.'
+            : 'Microphone error. Please try again.';
+        }
+        setVoiceError(errorMsg);
+        setTimeout(() => setVoiceError(''), 4000);
+        setIsListening(false);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      (window as any)._recognitionInstance = recognition;
+      recognition.start();
+    } catch (err) {
+      console.error(err);
+      setIsListening(false);
+    }
+  };
+
 
   const handleAutoDetectLocation = () => {
     if (!navigator.geolocation) {
@@ -527,39 +712,31 @@ export default function App() {
     }
   };
 
-  const handlePromoteAdTrigger = (ad: Ad, planType: 'premium' | 'sponsored') => {
-    setPaymentTargetAd(ad);
-    setPaymentPlanType(planType);
-    setShowPaymentModal(true);
-  };
-
-  const handlePaymentSuccess = async (paymentDetails: any) => {
+  const handlePromoteAdTrigger = async (ad: Ad, planType: 'premium' | 'sponsored') => {
     try {
       const res = await fetch('/api/payments/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           userId: currentUser?.id,
-          adId: paymentTargetAd?.id,
-          amount: paymentDetails.amount,
-          phone: paymentDetails.phoneNumber,
-          provider: paymentDetails.provider,
-          planType: paymentDetails.planType
+          adId: ad.id,
+          amount: 0,
+          phone: 'Free',
+          provider: 'Free',
+          planType: planType
         })
       });
       if (res.ok) {
-        setShowPaymentModal(false);
-        setPaymentTargetAd(null);
         fetchAds();
         fetchAdminStats();
         // Add local notification
         const pushNotif: Notification = {
           id: `not-${Math.random().toString()}`,
           userId: currentUser?.id || '',
-          titleEn: 'Ad Promoted!',
-          titleSw: 'Tangazo Limeratibiwa!',
-          messageEn: 'Your payment was confirmed. Your listing is now highlighted.',
-          messageSw: 'Malipo yamethibitishwa. Tangazo lako sasa limewekwa sehemu ya VIP.',
+          titleEn: 'Ad Promoted to VIP!',
+          titleSw: 'Tangazo Limekuwa VIP!',
+          messageEn: `Your ad "${ad.title}" has been promoted to VIP successfully for free.`,
+          messageSw: `Tangazo lako "${ad.title}" limepandishwa kuwa VIP kwa mafanikio, bure kabisa.`,
           createdAt: new Date().toISOString(),
           read: false
         };
@@ -568,6 +745,10 @@ export default function App() {
     } catch (e) {
       console.error(e);
     }
+  };
+
+  const handlePaymentSuccess = async (paymentDetails: any) => {
+    // Deprecated but keeping for safe compilation
   };
 
   const handleDeleteAd = async (adId: string) => {
@@ -762,7 +943,8 @@ export default function App() {
     }
   };
 
-  const handleToggleFavorite = (adId: string) => {
+  const handleToggleFavorite = async (adId: string) => {
+    const isLikedNow = !favorites.includes(adId);
     setFavorites(prev => {
       if (prev.includes(adId)) {
         return prev.filter(id => id !== adId);
@@ -770,6 +952,21 @@ export default function App() {
         return [...prev, adId];
       }
     });
+
+    try {
+      const res = await fetch(`/api/ads/${adId}/like`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ isLiked: isLikedNow }),
+      });
+      if (res.ok) {
+        fetchAds();
+      }
+    } catch (e) {
+      console.error('Failed to update likes count on server:', e);
+    }
   };
 
   const handleUserVerificationRequest = async (userId: string) => {
@@ -929,8 +1126,49 @@ export default function App() {
     return matchesCat && matchesMkoa && matchesWilaya && matchesPriceMin && matchesPriceMax && matchesSearch;
   });
 
-  const premiumVIPAds = filteredAds.filter(ad => ad.isPremium);
-  const normalAds = filteredAds.filter(ad => !ad.isPremium);
+  // Sorting logic based on user selection (trending, recent, price_asc, price_desc)
+  const sortedAds = [...filteredAds].sort((a, b) => {
+    const getAdScore = (ad: Ad) => {
+      if (ad.score !== undefined && ad.score > 0) return ad.score;
+      const daysOld = (Date.now() - new Date(ad.createdAt).getTime()) / (1000 * 60 * 60 * 24);
+      const recencyScore = 1500 / (daysOld + 0.2);
+      const imageCount = ad.imageUrls ? ad.imageUrls.length : 0;
+      const imageScore = imageCount * 150;
+      const multipleImagesBonus = imageCount >= 3 ? 500 : 0;
+      const likesScore = (ad.likes || 0) * 300;
+      const viewsScore = (ad.views || 0) * 0.3;
+      const ratingScore = (ad.rating || 0) * 15;
+      return Math.round(recencyScore + imageScore + multipleImagesBonus + likesScore + viewsScore + ratingScore);
+    };
+
+    if (sortBy === 'trending') {
+      return getAdScore(b) - getAdScore(a);
+    }
+    if (sortBy === 'recent') {
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    }
+    if (sortBy === 'price_asc') {
+      return a.price - b.price;
+    }
+    if (sortBy === 'price_desc') {
+      return b.price - a.price;
+    }
+    return 0;
+  });
+
+  const basePremiumVIPAds = sortedAds.filter(ad => ad.isPremium);
+  const baseNormalAds = sortedAds.filter(ad => !ad.isPremium);
+
+  // Rotate arrays to provide fair and equal visibility every 5 minutes
+  const rotateArray = <T,>(arr: T[], offset: number): T[] => {
+    if (arr.length <= 1) return arr;
+    const shift = offset % arr.length;
+    if (shift === 0) return arr;
+    return [...arr.slice(shift), ...arr.slice(0, shift)];
+  };
+
+  const premiumVIPAds = rotateArray(basePremiumVIPAds, rotationOffset);
+  const normalAds = rotateArray(baseNormalAds, rotationOffset);
 
   // Clear filters
   const handleClearFilters = () => {
@@ -1027,6 +1265,102 @@ export default function App() {
       imageUrl: "https://images.unsplash.com/photo-1555529669-e69e7aa0ba9a?auto=format&fit=crop&w=1200&h=630&q=80",
       type: 'website'
     };
+  };
+
+  const renderSwSubtitle = () => {
+    const parts = [
+      { text: 'viwanja', prefix: '', suffix: ', ' },
+      { text: 'magari', prefix: '', suffix: ', ' },
+      { text: 'nyumba', prefix: '', suffix: ', ' },
+      { text: 'simu', prefix: '', suffix: ', ' },
+      { text: 'nguo', prefix: '', suffix: ', ' },
+      { text: 'samani', prefix: '', suffix: ' ' },
+      { text: 'ajira', prefix: 'na kupata ', suffix: ' ' }
+    ];
+
+    const colors = [
+      'from-amber-400 to-orange-500 shadow-amber-500/20',
+      'from-blue-400 to-indigo-500 shadow-blue-500/20',
+      'from-emerald-400 to-teal-500 shadow-emerald-500/20',
+      'from-purple-400 to-pink-500 shadow-purple-500/20',
+      'from-rose-400 to-pink-600 shadow-rose-500/20',
+      'from-cyan-400 to-sky-500 shadow-cyan-500/20',
+      'from-teal-400 to-emerald-500 shadow-teal-500/20'
+    ];
+
+    return (
+      <span className="leading-loose flex flex-wrap justify-center items-center gap-x-1.5 gap-y-2 mt-2 px-4 text-sm sm:text-base text-red-100 dark:text-gray-300 font-semibold max-w-3xl mx-auto">
+        <span>Nunua na uuze</span>
+        {parts.map((p, idx) => {
+          const isCurrent = swWords[activeWordIndex] === p.text;
+          const colorClass = colors[idx % colors.length];
+          return (
+            <span key={idx} className="inline-flex items-center">
+              {p.prefix && <span className="mr-1">{p.prefix}</span>}
+              <span
+                className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all duration-500 transform ${
+                  isCurrent
+                    ? `bg-gradient-to-r ${colorClass} text-white shadow-lg scale-115 -translate-y-0.5 ring-2 ring-white/30 animate-pulse`
+                    : 'bg-white/10 text-white/90 hover:bg-white/20'
+                }`}
+              >
+                {p.text}
+              </span>
+              {p.suffix && <span className="ml-0.5">{p.suffix}</span>}
+            </span>
+          );
+        })}
+        <span>kwa urahisi na usalama.</span>
+      </span>
+    );
+  };
+
+  const renderEnSubtitle = () => {
+    const parts = [
+      { text: 'plots', prefix: '', suffix: ', ' },
+      { text: 'vehicles', prefix: '', suffix: ', ' },
+      { text: 'houses', prefix: '', suffix: ', ' },
+      { text: 'phones', prefix: '', suffix: ', ' },
+      { text: 'apparel', prefix: '', suffix: ', ' },
+      { text: 'furniture', prefix: '', suffix: ' ' },
+      { text: 'jobs', prefix: 'and find ', suffix: ' ' }
+    ];
+
+    const colors = [
+      'from-amber-400 to-orange-500 shadow-amber-500/20',
+      'from-blue-400 to-indigo-500 shadow-blue-500/20',
+      'from-emerald-400 to-teal-500 shadow-emerald-500/20',
+      'from-purple-400 to-pink-500 shadow-purple-500/20',
+      'from-rose-400 to-pink-600 shadow-rose-500/20',
+      'from-cyan-400 to-sky-500 shadow-cyan-500/20',
+      'from-teal-400 to-emerald-500 shadow-teal-500/20'
+    ];
+
+    return (
+      <span className="leading-loose flex flex-wrap justify-center items-center gap-x-1.5 gap-y-2 mt-2 px-4 text-sm sm:text-base text-red-100 dark:text-gray-300 font-semibold max-w-3xl mx-auto">
+        <span>Buy and sell</span>
+        {parts.map((p, idx) => {
+          const isCurrent = enWords[activeWordIndex] === p.text;
+          const colorClass = colors[idx % colors.length];
+          return (
+            <span key={idx} className="inline-flex items-center">
+              {p.prefix && <span className="mr-1">{p.prefix}</span>}
+              <span
+                className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-black uppercase tracking-wider transition-all duration-500 transform ${
+                  isCurrent
+                    ? `bg-gradient-to-r ${colorClass} text-white shadow-lg scale-115 -translate-y-0.5 ring-2 ring-white/30 animate-pulse`
+                    : 'bg-white/10 text-white/90 hover:bg-white/20'
+                }`}
+              >
+                {p.text}
+              </span>
+              {p.suffix && <span className="ml-0.5">{p.suffix}</span>}
+            </span>
+          );
+        })}
+        <span>instantly and securely.</span>
+      </span>
+    );
   };
 
   const meta = getPageMeta();
@@ -1159,16 +1493,58 @@ export default function App() {
                   <div className="absolute inset-0 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:24px_24px] opacity-10" />
                   
                   <div className="max-w-4xl mx-auto space-y-4 relative z-10">
-                    <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight">
-                      {currentLang === 'sw' 
-                        ? (websiteSettings?.heroTitleSw || 'Soko Lako la Kisasa la Matangazo Tanzania') 
-                        : (websiteSettings?.heroTitleEn || 'Your Modern Classifieds Marketplace in Tanzania')}
-                    </h1>
-                    <p className="text-sm sm:text-base text-red-100 dark:text-gray-400 font-semibold max-w-2xl mx-auto">
-                      {currentLang === 'sw'
-                        ? (websiteSettings?.heroSubtitleSw || 'Nunua na uuze viwanja, magari, nyumba, simu, nguo, samani na kupata ajira kwa urahisi na usalama.')
-                        : (websiteSettings?.heroSubtitleEn || 'Buy and sell plots, vehicles, houses, phones, apparel, furniture, and find jobs instantly.')}
-                    </p>
+                    {/* Active Slide Badge */}
+                    <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/10 dark:bg-black/35 backdrop-blur-md border border-white/10 shadow-sm text-[10px] font-black uppercase tracking-widest text-amber-300 mb-2 transition duration-300">
+                      <span>{currentLang === 'sw' ? heroSlidesSw[heroSlide].badge : heroSlidesEn[heroSlide].badge}</span>
+                    </div>
+
+                    {/* Transitioning slide content */}
+                    <div className={`transition-all duration-500 transform ${heroTransitioning ? 'opacity-0 -translate-y-2 scale-98 filter blur-xs' : 'opacity-100 translate-y-0 scale-100 filter-none'}`}>
+                      <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight drop-shadow-sm">
+                        {currentLang === 'sw' 
+                          ? heroSlidesSw[heroSlide].title 
+                          : heroSlidesEn[heroSlide].title}
+                      </h1>
+                      
+                      <div className="mt-3">
+                        {currentLang === 'sw' ? (
+                          heroSlidesSw[heroSlide].isDynamicSubtitle ? (
+                            renderSwSubtitle()
+                          ) : (
+                            <p className="text-sm sm:text-base text-red-100 dark:text-gray-300 font-semibold max-w-2xl mx-auto leading-relaxed">
+                              {heroSlidesSw[heroSlide].subtitle}
+                            </p>
+                          )
+                        ) : (
+                          heroSlidesEn[heroSlide].isDynamicSubtitle ? (
+                            renderEnSubtitle()
+                          ) : (
+                            <p className="text-sm sm:text-base text-red-100 dark:text-gray-300 font-semibold max-w-2xl mx-auto leading-relaxed">
+                              {heroSlidesEn[heroSlide].subtitle}
+                            </p>
+                          )
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Navigation Bullet Dots */}
+                    <div className="flex justify-center items-center gap-2 pt-2">
+                      {heroSlidesSw.map((_, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => {
+                            if (heroSlide === idx) return;
+                            setHeroTransitioning(true);
+                            setTimeout(() => {
+                              setHeroSlide(idx);
+                              setHeroTransitioning(false);
+                            }, 300);
+                          }}
+                          className={`h-2 rounded-full transition-all duration-300 ${heroSlide === idx ? 'w-6 bg-white shadow-sm' : 'w-2 bg-white/30 hover:bg-white/60'} cursor-pointer`}
+                          title={`Slide ${idx + 1}`}
+                        />
+                      ))}
+                    </div>
 
                     {/* Integrated search panel */}
                     <div className="bg-white dark:bg-gray-850 p-3 sm:p-4 rounded-2xl shadow-2xl max-w-3xl mx-auto text-gray-850 mt-8 border border-white/10 flex flex-col gap-3">
@@ -1193,6 +1569,31 @@ export default function App() {
                           }}
                           className="w-full bg-transparent border-0 text-xs text-gray-800 dark:text-gray-150 focus:ring-0 focus:outline-hidden"
                         />
+
+                        {/* Voice Search Button */}
+                        <button
+                          type="button"
+                          onClick={handleVoiceSearch}
+                          className={`relative ml-2 p-1.5 rounded-lg transition-all duration-300 shrink-0 ${
+                            isListening
+                              ? 'bg-red-500 text-white animate-pulse shadow-md shadow-red-500/35 ring-2 ring-red-400'
+                              : 'text-gray-400 dark:text-gray-500 hover:bg-gray-200/55 dark:hover:bg-gray-750 hover:text-red-500 dark:hover:text-red-400'
+                          }`}
+                          title={
+                            currentLang === 'sw'
+                              ? (isListening ? 'Bonyeza kusitisha utambuzi wa sauti' : 'Tafuta kwa sauti (Ongea)')
+                              : (isListening ? 'Click to stop listening' : 'Voice Search (Speak)')
+                          }
+                        >
+                          {isListening ? (
+                            <div className="relative flex items-center justify-center">
+                              <Mic className="animate-bounce" size={16} />
+                              <span className="absolute -inset-1 rounded-lg bg-red-400/35 animate-ping" />
+                            </div>
+                          ) : (
+                            <Mic size={16} />
+                          )}
+                        </button>
 
                         {/* Clickable Search History Dropdown (Above Search Bar) */}
                         {isSearchFocused && searchHistory.length > 0 && (
@@ -1245,8 +1646,33 @@ export default function App() {
                         )}
                       </div>
 
+                      {/* Voice Listening & Error Messages */}
+                      {(isListening || voiceError) && (
+                        <div className={`text-center py-2 px-3.5 rounded-xl border flex items-center justify-center gap-2 text-xs font-semibold animate-in fade-in slide-in-from-top-1 duration-200 ${
+                          voiceError 
+                            ? 'bg-red-50/70 dark:bg-red-950/20 border-red-200 dark:border-red-900/30 text-red-600 dark:text-red-400' 
+                            : 'bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/30 text-emerald-600 dark:text-emerald-400'
+                        }`}>
+                          {isListening ? (
+                            <>
+                              <span className="flex h-2.5 w-2.5 relative">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                              </span>
+                              <span>
+                                {currentLang === 'sw' 
+                                  ? '🎙️ Inasikiliza... Ongea sasa hivi kupata unachotaka (mfano: Toyota, simu, nyumba)...' 
+                                  : '🎙️ Listening... Speak now to search (e.g., Toyota, phone, house)...'}
+                              </span>
+                            </>
+                          ) : (
+                            <span>⚠️ {voiceError}</span>
+                          )}
+                        </div>
+                      )}
+
                       {/* Dropdown Filters */}
-                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                      <div className="grid grid-cols-2 md:grid-cols-6 gap-2.5">
                         
                         {/* Category Dropdown */}
                         <select
@@ -1267,7 +1693,7 @@ export default function App() {
                           type="button"
                           onClick={handleAutoDetectLocation}
                           disabled={isLocating}
-                          className="col-span-2 sm:col-span-1 bg-red-50/60 dark:bg-red-950/20 hover:bg-red-100/80 dark:hover:bg-red-950/40 border border-red-150 dark:border-red-900/30 rounded-xl text-[11px] font-bold text-red-600 dark:text-red-400 flex items-center justify-center gap-1.5 transition disabled:opacity-50 py-2.5 cursor-pointer order-last sm:order-none"
+                          className="col-span-2 md:col-span-1 bg-red-50/60 dark:bg-red-950/20 hover:bg-red-100/80 dark:hover:bg-red-950/40 border border-red-150 dark:border-red-900/30 rounded-xl text-[11px] font-bold text-red-600 dark:text-red-400 flex items-center justify-center gap-1.5 transition disabled:opacity-50 py-2.5 cursor-pointer order-last md:order-none"
                         >
                           <Locate size={14} className={isLocating ? 'animate-spin text-red-500' : 'text-red-500'} />
                           {isLocating 
@@ -1303,10 +1729,22 @@ export default function App() {
                           ))}
                         </select>
 
+                        {/* Sort Dropdown */}
+                        <select
+                          value={sortBy}
+                          onChange={(e) => setSortBy(e.target.value)}
+                          className="bg-red-50/50 dark:bg-red-950/10 border border-red-200 dark:border-red-900/40 rounded-xl px-3 py-2.5 text-[11px] font-black text-red-650 dark:text-red-400 focus:ring-1 focus:ring-red-500 cursor-pointer shadow-xs"
+                        >
+                          <option value="trending">🔥 {currentLang === 'sw' ? 'Yenye Kupendwa / Moto' : 'Hot & Trending'}</option>
+                          <option value="recent">🕒 {currentLang === 'sw' ? 'Mpya Kabisa' : 'Newest First'}</option>
+                          <option value="price_asc">📈 {currentLang === 'sw' ? 'Bei: Chini kwenda Juu' : 'Price: Low to High'}</option>
+                          <option value="price_desc">📉 {currentLang === 'sw' ? 'Bei: Juu kwenda Chini' : 'Price: High to Low'}</option>
+                        </select>
+
                         {/* Filters Drawer Toggle */}
                         <button
                           onClick={() => setShowFilters(!showFilters)}
-                          className="bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-150 dark:border-gray-700 rounded-xl text-[11px] font-black text-red-600 dark:text-red-400 flex items-center justify-center gap-1 transition"
+                          className="bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 border border-gray-150 dark:border-gray-700 rounded-xl text-[11px] font-black text-red-600 dark:text-red-400 flex items-center justify-center gap-1 transition py-2.5 cursor-pointer"
                         >
                           <SlidersHorizontal size={14} />
                           {currentLang === 'sw' ? 'Kuchuja Bei' : 'Price Filter'}
@@ -1382,6 +1820,36 @@ export default function App() {
                         <span>{currentLang === 'sw' ? cat.nameSw : cat.nameEn}</span>
                       </button>
                     ))}
+                  </div>
+                </div>
+
+                {/* Fair Visibility Equal Rotation Banner */}
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4.5">
+                  <div className="bg-amber-500/10 dark:bg-amber-400/5 border border-amber-500/25 dark:border-amber-400/15 rounded-2xl p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left shadow-xs">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0 flex items-center justify-center">
+                        <RefreshCw className="animate-spin text-amber-500 dark:text-amber-400" size={16} style={{ animationDuration: '6s' }} />
+                      </div>
+                      <div>
+                        <p className="text-xs font-black text-gray-800 dark:text-gray-150 flex items-center justify-center sm:justify-start gap-1.5">
+                          <span>{currentLang === 'sw' ? 'Mzunguko wa Haki wa Matangazo (Dk 5)' : 'Fair Listing Rotation (Every 5 Mins)'}</span>
+                          <span className="inline-flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        </p>
+                        <p className="text-[10px] text-gray-400 font-semibold mt-0.5 leading-snug">
+                          {currentLang === 'sw' 
+                            ? 'Kila baada ya dakika 5, matangazo yanashuka na mengine kupanda ili kila mtu apate wateja kwa usawa na haki.' 
+                            : 'Every 5 minutes, listings shift position dynamically to guarantee equal exposure and fair buyer leads for all.'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0 bg-amber-500/10 dark:bg-amber-400/10 px-3 py-1.5 rounded-xl border border-amber-500/20">
+                      <span className="text-[9px] font-black uppercase text-amber-600 dark:text-amber-400 tracking-wider">
+                        {currentLang === 'sw' ? 'Mzunguko Ujao:' : 'Next Shift:'}
+                      </span>
+                      <span className="font-mono text-xs font-black text-amber-700 dark:text-amber-300">
+                        {nextRotationIn || '5:00'}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
@@ -1485,21 +1953,6 @@ export default function App() {
       )}
 
       {/* MODAL: Payment Simulation Checkout */}
-      {showPaymentModal && paymentTargetAd && (
-        <PaymentModal
-          currentLang={currentLang}
-          adId={paymentTargetAd.id}
-          adTitle={paymentTargetAd.title}
-          amount={paymentPlanType === 'premium' ? 15000 : 8000} // TZS prices
-          planType={paymentPlanType}
-          onClose={() => {
-            setShowPaymentModal(false);
-            setPaymentTargetAd(null);
-          }}
-          onSuccess={handlePaymentSuccess}
-        />
-      )}
-
       {/* MODAL: User Auth dialog */}
       {showAuthDialog && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">

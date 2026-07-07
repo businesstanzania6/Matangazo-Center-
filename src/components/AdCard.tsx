@@ -94,6 +94,18 @@ export default function AdCard({
         <span className="bg-gray-900/70 backdrop-blur-xs text-white text-[9px] font-bold px-2 py-0.5 rounded-md">
           {ad.category}
         </span>
+        {ad.score !== undefined && (
+          <span 
+            className="bg-red-600 dark:bg-red-700 text-white text-[9px] font-black px-2 py-0.5 rounded-md flex items-center gap-0.5 shadow-sm uppercase tracking-wider cursor-help"
+            title={
+              currentLang === 'sw'
+                ? `Kiwango cha Umaarufu: ${ad.score} pts. Hii imetokana na picha nzuri, likes, views na upya wake!`
+                : `Quality & Hotness Score: ${ad.score} pts. Driven by quality images, likes, views, and recency!`
+            }
+          >
+            🔥 {Math.min(100, Math.max(35, Math.round(((ad.score || 0) / 280) * 100)))}% {currentLang === 'sw' ? 'Moto' : 'Hot'}
+          </span>
+        )}
       </div>
 
       {/* Favorite button */}
@@ -222,15 +234,21 @@ export default function AdCard({
               )}
             </div>
 
-            {/* Views Metric */}
+            {/* Views & Likes Metric */}
             <div className="flex justify-between items-center text-[11px] text-gray-400">
               <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400">
                 {currentLang === 'sw' ? 'Mwisho' : 'Activity'}
               </span>
-              <span className="flex items-center gap-0.5" title="Views">
-                <Eye size={12} />
-                {ad.views} {currentLang === 'sw' ? 'Mitazamo' : 'views'}
-              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="flex items-center gap-0.5 text-red-500 font-bold" title={currentLang === 'sw' ? 'Kupendwa' : 'Likes'}>
+                  <Heart size={11} className="fill-red-500 text-red-500" />
+                  <span>{ad.likes || 0}</span>
+                </span>
+                <span className="flex items-center gap-0.5" title="Views">
+                  <Eye size={12} />
+                  <span>{ad.views} {currentLang === 'sw' ? 'Mitazamo' : 'views'}</span>
+                </span>
+              </div>
             </div>
           </div>
         </div>

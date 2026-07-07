@@ -34,6 +34,15 @@ export interface Ad {
   isPremium: boolean;
   isSponsored: boolean;
   views: number;
+  likes?: number;
+  score?: number;
+  scoreBreakdown?: {
+    recency: number;
+    images: number;
+    video: number;
+    description: number;
+    popularity: number;
+  };
   whatsappClicks: number;
   callClicks: number;
   rating: number;

@@ -72,6 +72,53 @@ async function startServer() {
 
   // --- API ROUTES ---
 
+  // Helper to calculate Ad quality & popularity score
+  const calculateAdScore = (ad: any, db: any) => {
+    // 1. Post Mpya (Recency boost): brand new gets a massive boost
+    const daysOld = (Date.now() - new Date(ad.createdAt).getTime()) / (1000 * 60 * 60 * 24);
+    const recencyScore = 1500 / (daysOld + 0.2); // Massive boost for fresh/new posts!
+
+    // 2. Yenye Picha Nzuri (Image quality boost):
+    const imageCount = ad.imageUrls ? ad.imageUrls.length : 0;
+    const imageScore = imageCount * 150; // 150 points per image!
+    const multipleImagesBonus = imageCount >= 3 ? 500 : 0; // Extra bonus for having 3 or more images
+
+    // Extra boost for video (since users can now upload up to 5-min videos)
+    const videoScore = ad.videoUrl ? 100 : 0;
+    
+    // Extra boost for detailed description
+    const descriptionScore = ad.description && ad.description.length > 200 ? 50 : 0;
+
+    // 3. Yenye Kupendwa Na Watu (Popularity / Likes boost):
+    const viewsScore = (ad.views || 0) * 0.3;
+    const ratingScore = (ad.rating || 0) * 15;
+    
+    // Favorites in database
+    const favoritesCount = db.favorites ? db.favorites.filter((f: any) => f.adId === ad.id).length : 0;
+    const favoritesScore = favoritesCount * 300; // Massively weight favorites!
+
+    // Reviews count
+    const reviewsCount = db.reviews ? db.reviews.filter((r: any) => r.adId === ad.id).length : 0;
+    const reviewsScore = reviewsCount * 20;
+
+    // Manual likes/favorites clicks
+    const likesScore = (ad.likes || 0) * 300; // Massively weight likes!
+
+    // Total Score
+    const totalScore = Math.round(recencyScore + imageScore + multipleImagesBonus + videoScore + descriptionScore + viewsScore + ratingScore + favoritesScore + reviewsScore + likesScore);
+    
+    return {
+      totalScore,
+      breakdown: {
+        recency: Math.round(recencyScore),
+        images: imageScore + multipleImagesBonus,
+        video: videoScore,
+        description: descriptionScore,
+        popularity: Math.round(viewsScore + ratingScore + favoritesScore + reviewsScore + likesScore)
+      }
+    };
+  };
+
   // 1. Ads Enpoints
   app.get('/api/ads', (req, res) => {
     try {
@@ -112,22 +159,25 @@ async function startServer() {
         );
       }
 
-      // Sort by active, premium first, then date
-      filtered.sort((a, b) => {
-        if (a.isPremium && !b.isPremium) return -1;
-        if (!a.isPremium && b.isPremium) return 1;
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      });
-
-      const adsWithVerification = filtered.map(ad => {
+      const adsWithVerificationAndScores = filtered.map(ad => {
         const user = db.users.find(u => u.id === ad.sellerId);
+        const scoreInfo = calculateAdScore(ad, db);
         return {
           ...ad,
-          sellerIsVerified: user ? !!user.isVerified : false
+          sellerIsVerified: user ? !!user.isVerified : false,
+          score: scoreInfo.totalScore,
+          scoreBreakdown: scoreInfo.breakdown
         };
       });
 
-      res.json(adsWithVerification);
+      // Sort: Premium VIP ads at the top, but both premium and normal ads sorted internally by score descending
+      adsWithVerificationAndScores.sort((a, b) => {
+        if (a.isPremium && !b.isPremium) return -1;
+        if (!a.isPremium && b.isPremium) return 1;
+        return (b.score || 0) - (a.score || 0);
+      });
+
+      res.json(adsWithVerificationAndScores);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -268,6 +318,33 @@ async function startServer() {
         db.ads[index].whatsappClicks += 1;
       } else {
         db.ads[index].callClicks += 1;
+      }
+
+      DB.write(db);
+      res.json(db.ads[index]);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post('/api/ads/:id/like', (req, res) => {
+    try {
+      const { isLiked } = req.body;
+      const db = DB.get();
+      const index = db.ads.findIndex(a => a.id === req.params.id);
+
+      if (index === -1) {
+        return res.status(404).json({ error: 'Ad not found / Tangazo halijapatikana' });
+      }
+
+      if (db.ads[index].likes === undefined) {
+        db.ads[index].likes = 0;
+      }
+
+      if (isLiked) {
+        db.ads[index].likes = (db.ads[index].likes || 0) + 1;
+      } else {
+        db.ads[index].likes = Math.max(0, (db.ads[index].likes || 0) - 1);
       }
 
       DB.write(db);
